@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>🌱 BiospecklePy</title>
+<style>
+  :root { --gm:#2D5A27; --gg:#6fcf5a; --bg:#0d1a0b; --panel:#1a2d17; --bd:#2D5A2788; --tx:#c8e6c0; --td:#7aab70; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+  header{background:linear-gradient(135deg,#0d1a0b,#1a3a14);border-bottom:1px solid var(--bd);padding:14px 28px;display:flex;align-items:center;gap:14px}
+  header h1{font-size:1.5rem;font-weight:700;color:var(--gg)}
+  header p{font-size:.78rem;color:var(--td);margin-top:2px}
+  .badge{margin-left:auto;background:var(--gm);color:#fff;font-size:.7rem;padding:3px 10px;border-radius:20px}
+  main{display:grid;grid-template-columns:280px 1fr;flex:1}
+  .sidebar{background:var(--panel);border-right:1px solid var(--bd);padding:20px 16px;display:flex;flex-direction:column;gap:20px;overflow-y:auto}
+  .ctrl{background:#0d1a0b;border:1px solid var(--bd);border-radius:10px;padding:14px}
+  .ctrl h3{font-size:.7rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--gg);margin-bottom:12px}
+  .radio-group{display:flex;gap:8px}
+  .rbtn{flex:1;text-align:center;padding:8px 4px;border:1px solid var(--bd);border-radius:8px;cursor:pointer;font-size:.82rem;font-weight:600;transition:.2s;color:var(--td);background:transparent;user-select:none}
+  .rbtn.active{background:var(--gm);border-color:var(--gg);color:#fff}
+  select{width:100%;background:#0a1508;border:1px solid var(--bd);color:var(--tx);padding:8px 10px;border-radius:8px;font-size:.85rem;margin-top:6px;outline:none}
+  .sr{margin-top:10px}
+  .sr label{display:flex;justify-content:space-between;font-size:.78rem;color:var(--td);margin-bottom:5px}
+  .sr label span{color:var(--gg);font-weight:700}
+  input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:3px;background:#1e3a1a;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--gm);border:2px solid var(--gg);cursor:pointer;box-shadow:0 0 6px var(--gg)}
+  #startBtn{width:100%;padding:12px;border-radius:10px;border:1.5px solid var(--gg);background:var(--gm);color:#fff;font-size:.95rem;font-weight:700;cursor:pointer;transition:.2s;margin-top:12px}
+  #startBtn.on{background:#5a1717;border-color:#e05050}
+  .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .sbox{background:#0a1508;border:1px solid var(--bd);border-radius:8px;padding:10px 8px;text-align:center}
+  .sbox .v{font-size:1.2rem;font-weight:700;color:var(--gg)}
+  .sbox .l{font-size:.65rem;color:var(--td);margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
+  .varea{display:flex;flex-direction:column;background:#070f06}
+  .vwrap{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:400px}
+  video{display:none}
+  .ph{text-align:center;color:var(--td)}
+  .ph .icon{font-size:4rem;opacity:.4;margin-bottom:12px}
+  .scale-bar{position:absolute;right:18px;top:50%;transform:translateY(-50%);width:18px;height:30%;border:1px solid rgba(255,255,255,.4);border-radius:3px;overflow:hidden;display:none}
+  .scale-bar div{width:100%;height:100%;background:linear-gradient(to bottom,#ff0000,#ffff00,#00ff00,#00ffff,#0000ff)}
+  .toolbar{background:var(--panel);border-top:1px solid var(--bd);padding:10px 20px;display:flex;align-items:center;gap:10px}
+  .tbtn{background:#0d1a0b;border:1px solid var(--bd);color:var(--tx);padding:7px 16px;border-radius:8px;font-size:.8rem;cursor:pointer;transition:.15s}
+  .tbtn:hover{border-color:var(--gg);color:var(--gg)}
+  .tbtn:disabled{opacity:.3;cursor:default}
+  #histCanvas{width:100%;height:60px;border-radius:6px;background:#0a1508;display:block;margin-top:6px}
+  footer{text-align:center;font-size:.72rem;color:var(--td);padding:8px;border-top:1px solid var(--bd)}
+  @media(max-width:700px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <span style="font-size:2rem">🌱</span>
+  <div><h1>BiospecklePy</h1><p>Análise de Biospeckle Laser em Tempo Real</p></div>
+  <span class="badge">v1.0 Web</span>
+</header>
+<main>
+  <aside class="sidebar">
+    <div class="ctrl">
+      <h3>📷 Câmera</h3>
+      <select id="camSel"></select>
+      <button id="startBtn" onclick="toggleCam()">▶ Iniciar Câmera</button>
+    </div>
+    <div class="ctrl">
+      <h3>🎛 Modo de Visão</h3>
+      <div class="radio-group">
+        <div class="rbtn active" id="bLASCA" onclick="setModo('LASCA')">LASCA</div>
+        <div class="rbtn" id="bCINZA" onclick="setModo('CINZA')">CINZA</div>
+      </div>
+    </div>
+    <div class="ctrl">
+      <h3>⚙️ Parâmetros</h3>
+      <div class="sr"><label>Filtro de Ruído <span id="vR">20</span></label>
+        <input type="range" id="slR" min="0" max="255" value="20" oninput="vR.textContent=this.value"></div>
+      <div class="sr"><label>Contraste LASCA <span id="vC">30</span></label>
+        <input type="range" id="slC" min="1" max="100" value="30" oninput="vC.textContent=this.value"></div>
+      <div class="sr"><label>Tamanho do Kernel <span id="vK">5</span></label>
+        <input type="range" id="slK" min="3" max="15" value="5" step="2" oninput="vK.textContent=this.value"></div>
+    </div>
+    <div class="ctrl">
+      <h3>📊 Estatísticas ao Vivo</h3>
+      <div class="sgrid">
+        <div class="sbox"><div class="v" id="sFPS">0</div><div class="l">FPS</div></div>
+        <div class="sbox"><div class="v" id="sMean">--</div><div class="l">Média</div></div>
+        <div class="sbox"><div class="v" id="sStd">--</div><div class="l">Desvio</div></div>
+        <div class="sbox"><div class="v" id="sAct">--</div><div class="l">Atividade</div></div>
+      </div>
+      <canvas id="histCanvas"></canvas>
+    </div>
+  </aside>
+  <div class="varea">
+    <div class="vwrap" id="vwrap">
+      <div class="ph" id="ph"><div class="icon">🔬</div><p>Inicie a câmera para começar a análise de biospeckle</p></div>
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="out" style="display:none;max-width:100%;max-height:100%"></canvas>
+      <div class="scale-bar" id="sb"><div></div></div>
+    </div>
+    <div class="toolbar">
+      <button class="tbtn" id="bCap" onclick="capture()" disabled>📸 Capturar Frame</button>
+      <button class="tbtn" id="bRec" onclick="toggleRec()" disabled>⏺ Gravar</button>
+      <span id="recLbl" style="font-size:.78rem;color:#e05050;display:none">● Gravando...</span>
+      <div style="margin-left:auto;font-size:.75rem;color:var(--td)" id="status">Câmera inativa</div>
+    </div>
+  </div>
+</main>
+<footer>Desenvolvido por Edmilson Souza Barreto · BiospecklePy Web Edition</footer>
+<script>
+let stream=null,af=null,modo='LASCA',rec=false,mr=null,chunks=[];
+let lt=performance.now(),fc=0;
+const vid=document.getElementById('video'),out=document.getElementById('out');
+const ctx=out.getContext('2d',{willReadFrequently:true});
+const hc=document.getElementById('histCanvas'),hx=hc.getContext('2d');
+
+async function loadCams(){
+  try{const t=await navigator.mediaDevices.getUserMedia({video:true});t.getTracks().forEach(x=>x.stop());}catch(e){}
+  const devs=await navigator.mediaDevices.enumerateDevices();
+  const sel=document.getElementById('camSel');sel.innerHTML='';
+  devs.filter(d=>d.kind==='videoinput').forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||'Câmera '+(i+1);sel.appendChild(o);});
+}
+loadCams();
+
+function setModo(m){modo=m;document.getElementById('bLASCA').classList.toggle('active',m==='LASCA');document.getElementById('bCINZA').classList.toggle('active',m==='CINZA');document.getElementById('sb').style.display=(m==='LASCA'&&stream)?'block':'none';}
+async function toggleCam(){stream?stopCam():await startCam();}
+async function startCam(){
+  const did=document.getElementById('camSel').value;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:did?{deviceId:{exact:did}}:true,audio:false});
+    vid.srcObject=stream;await vid.play();
+    document.getElementById('ph').style.display='none';out.style.display='block';
+    document.getElementById('startBtn').textContent='⏹ Parar Câmera';document.getElementById('startBtn').classList.add('on');
+    document.getElementById('status').textContent='Câmera ativa';
+    document.getElementById('bCap').disabled=false;document.getElementById('bRec').disabled=false;
+    if(modo==='LASCA')document.getElementById('sb').style.display='block';
+    loop();
+  }catch(e){alert('Erro: '+e.message);}
+}
+function stopCam(){
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  if(af){cancelAnimationFrame(af);af=null;}
+  out.style.display='none';document.getElementById('ph').style.display='block';
+  document.getElementById('startBtn').textContent='▶ Iniciar Câmera';document.getElementById('startBtn').classList.remove('on');
+  document.getElementById('status').textContent='Câmera inativa';document.getElementById('sb').style.display='none';
+  document.getElementById('bCap').disabled=true;document.getElementById('bRec').disabled=true;
+}
+function loop(){
+  af=requestAnimationFrame(loop);if(vid.readyState<2)return;
+  fc++;const now=performance.now();
+  if(now-lt>=1000){document.getElementById('sFPS').textContent=fc;fc=0;lt=now;}
+  out.width=vid.videoWidth;out.height=vid.videoHeight;
+  ctx.drawImage(vid,0,0);
+  const id=ctx.getImageData(0,0,out.width,out.height),d=id.data,W=out.width,H=out.height;
+  const mr=+document.getElementById('slR').value,cs=+document.getElementById('slC').value,ks=+document.getElementById('slK').value;
+  const gray=new Float32Array(W*H);
+  for(let i=0;i<W*H;i++){const p=i*4;gray[i]=.299*d[p]+.587*d[p+1]+.114*d[p+2];}
+  if(modo==='CINZA'){for(let i=0;i<W*H;i++){const p=i*4,v=gray[i];d[p]=v;d[p+1]=v;d[p+2]=v;}stats(gray);ctx.putImageData(id,0,0);hist(gray);return;}
+  const half=Math.floor(ks/2),res=new Uint8Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const idx=y*W+x;let s=0,s2=0,n=0;
+    for(let ky=-half;ky<=half;ky++){const ny=y+ky;if(ny<0||ny>=H)continue;for(let kx=-half;kx<=half;kx++){const nx=x+kx;if(nx<0||nx>=W)continue;const v=gray[ny*W+nx];s+=v;s2+=v*v;n++;}}
+    const mean=s/n,std=Math.sqrt(Math.max(0,s2/n-mean*mean));
+    res[idx]=(mean<mr||mean<1)?0:255-Math.min(255,Math.max(0,(std/mean)*(255/(cs/50))));
+  }
+  for(let i=0;i<W*H;i++){const p=i*4;const[r,g,b]=jet(res[i]/255);d[p]=r;d[p+1]=g;d[p+2]=b;}
+  ctx.putImageData(id,0,0);stats(res);hist(res);
+}
+function jet(t){return[~~(Math.min(1,Math.max(0,1.5-Math.abs(4*t-3)))*255),~~(Math.min(1,Math.max(0,1.5-Math.abs(4*t-2)))*255),~~(Math.min(1,Math.max(0,1.5-Math.abs(4*t-1)))*255)];}
+function stats(a){let s=0,s2=0;for(let i=0;i<a.length;i++){s+=a[i];s2+=a[i]*a[i];}const m=s/a.length,std=Math.sqrt(s2/a.length-m*m);document.getElementById('sMean').textContent=m.toFixed(1);document.getElementById('sStd').textContent=std.toFixed(1);document.getElementById('sAct').textContent=m>0?(std/m*100).toFixed(1)+'%':'--';}
+function hist(a){const bins=64,c=new Array(bins).fill(0);for(let i=0;i<a.length;i++)c[Math.min(bins-1,~~(a[i]/256*bins))]++;const mx=Math.max(...c)||1,W=hc.width=hc.offsetWidth,H=hc.height=60;hx.clearRect(0,0,W,H);const bw=W/bins;for(let i=0;i<bins;i++){const h=(c[i]/mx)*H;const[r,g,b]=jet(i/bins);hx.fillStyle=`rgb(${r},${g},${b})`;hx.fillRect(i*bw,H-h,bw-1,h);}}
+function capture(){const a=document.createElement('a');a.download='biospeckle_'+Date.now()+'.png';a.href=out.toDataURL();a.click();}
+function toggleRec(){
+  if(!rec){chunks=[];const s=out.captureStream(30);mr=new MediaRecorder(s,{mimeType:'video/webm;codecs=vp9'});mr.ondataavailable=e=>chunks.push(e.data);mr.onstop=()=>{const b=new Blob(chunks,{type:'video/webm'});const a=document.createElement('a');a.download='biospeckle_'+Date.now()+'.webm';a.href=URL.createObjectURL(b);a.click();};mr.start();rec=true;document.getElementById('bRec').textContent='⏹ Parar';document.getElementById('recLbl').style.display='inline';}
+  else{mr.stop();rec=false;document.getElementById('bRec').textContent='⏺ Gravar';document.getElementById('recLbl').style.display='none';}
+}
+</script>
+</body>
+</html>
